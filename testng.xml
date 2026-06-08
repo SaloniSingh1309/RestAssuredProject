@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+
+<suite name="JSONPlaceholder API Test Suite" verbose="2" parallel="false">
+
+    <parameter name="env" value="production"/>
+
+    <!-- ======================== POSTS ======================== -->
+    <test name="Posts API Tests">
+        <classes>
+            <class name="com.api.tests.PostsTest"/>
+        </classes>
+    </test>
+
+    <!-- ======================== COMMENTS ======================== -->
+    <test name="Comments API Tests">
+        <classes>
+            <class name="com.api.tests.CommentsTest"/>
+        </classes>
+    </test>
+
+    <!-- ======================== ALBUMS ======================== -->
+    <test name="Albums API Tests">
+        <classes>
+            <class name="com.api.tests.AlbumsTest"/>
+        </classes>
+    </test>
+
+    <!-- ======================== TODOS ======================== -->
+    <test name="Todos API Tests">
+        <classes>
+            <class name="com.api.tests.TodosTest"/>
+        </classes>
+    </test>
+
+    <!-- ======================== USERS ======================== -->
+    <test name="Users API Tests">
+        <classes>
+            <class name="com.api.tests.UsersTest"/>
+        </classes>
+    </test>
+
+    <!-- ======================== SMOKE SUITE ======================== -->
+    <test name="Smoke Tests">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.api.tests.PostsTest"/>
+            <class name="com.api.tests.UsersTest"/>
+        </classes>
+    </test>
+
+</suite>

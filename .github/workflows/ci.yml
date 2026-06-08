@@ -1,0 +1,96 @@
+name: API Automation CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run daily at 06:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      test_group:
+        description: 'Test group to run (smoke / regression / all)'
+        required: false
+        default: 'all'
+
+jobs:
+  api-tests:
+    name: Run API Tests
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        java-version: [11, 17]
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: 📦 Install dependencies
+        run: mvn dependency:resolve -q
+
+      - name: 🧪 Run API tests (all groups)
+        if: github.event.inputs.test_group == 'all' || github.event.inputs.test_group == ''
+        run: mvn clean test
+
+      - name: 🚀 Run smoke tests
+        if: github.event.inputs.test_group == 'smoke'
+        run: mvn clean test -Dgroups=smoke
+
+      - name: 🔍 Run regression tests
+        if: github.event.inputs.test_group == 'regression'
+        run: mvn clean test -Dgroups=regression
+
+      - name: 📊 Generate Allure Report
+        if: always()
+        run: mvn allure:report -q
+
+      - name: 📤 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-jdk${{ matrix.java-version }}
+          path: target/allure-results/
+          retention-days: 30
+
+      - name: 📤 Upload Allure HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-jdk${{ matrix.java-version }}
+          path: target/site/allure-maven-plugin/
+          retention-days: 30
+
+      - name: 📤 Upload Surefire Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-jdk${{ matrix.java-version }}
+          path: target/surefire-reports/
+          retention-days: 7
+
+      - name: 📤 Upload Test Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-jdk${{ matrix.java-version }}
+          path: logs/
+          retention-days: 7
+
+  notify:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: api-tests
+    if: failure()
+    steps:
+      - name: 🔔 Notify (add Slack/email step here)
+        run: echo "Tests failed on branch ${{ github.ref }} — check GitHub Actions for details"
